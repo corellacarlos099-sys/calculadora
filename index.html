@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIP Scientific Calculator</title>
+    <style>
+        :root {
+            --gold: #e7bd67;
+            --gold2: #fff0b0;
+            --ink: #101522;
+            --glass: rgba(255, 255, 255, .08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 22px;
+            font-family: Inter, Segoe UI, sans-serif;
+            color: #fff;
+            background: radial-gradient(circle at 20% 10%, #27324d 0, #101522 42%, #05070c 100%);
+        }
+
+        .calculator {
+            width: min(450px, 100%);
+            padding: 22px;
+            border: 1px solid rgba(231, 189, 103, .45);
+            border-radius: 28px;
+            background: linear-gradient(145deg, rgba(33, 42, 64, .92), rgba(9, 12, 20, .94));
+            box-shadow: 0 25px 70px #000b, inset 0 1px #ffffff20;
+        }
+
+        .brand {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            letter-spacing: 2px;
+        }
+
+        .brand strong {
+            color: var(--gold2);
+            font-size: 1.1rem;
+        }
+
+        .brand span {
+            font-size: .68rem;
+            color: #aeb6c9;
+        }
+
+        .screen {
+            min-height: 105px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border-radius: 17px;
+            text-align: right;
+            overflow: hidden;
+            background: #080c14;
+            border: 1px solid #ffffff12;
+            box-shadow: inset 0 3px 12px #0008;
+        }
+
+        #history {
+            height: 24px;
+            color: #7e899f;
+            font-size: .82rem;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        #display {
+            color: #fff;
+            font-size: 2.2rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: auto;
+            scrollbar-width: none;
+        }
+
+        .screen.unlocking {
+            animation: unlockFlash .65s ease;
+        }
+
+        .screen.locking {
+            animation: lockFlash .65s ease;
+        }
+
+        @keyframes unlockFlash {
+            50% {
+                border-color: #8ee6b0;
+                box-shadow: inset 0 3px 12px #0008, 0 0 24px #8ee6b055;
+            }
+        }
+
+        @keyframes lockFlash {
+            50% {
+                border-color: #ef8b8b;
+                box-shadow: inset 0 3px 12px #0008, 0 0 24px #ef8b8b55;
+            }
+        }
+
+        .attempts {
+            margin: 10px 0 0;
+            color: #aeb6c9;
+            font-size: .76rem;
+            text-align: center;
+        }
+
+        .operation-log {
+            display: none;
+            margin: 16px 0 0;
+            padding: 12px 16px 12px 32px;
+            border-top: 1px solid #ffffff12;
+            color: #aeb6c9;
+            font-size: .76rem;
+        }
+
+        .operation-log.has-items {
+            display: block;
+        }
+
+        .history-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 8px;
+        }
+
+        .history-clear {
+            min-height: 30px;
+            padding: 0 10px;
+            color: #aeb6c9;
+            font-size: .72rem;
+        }
+
+        .operation-log li+li {
+            margin-top: 5px;
+        }
+
+        .keys {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 9px;
+        }
+
+        button {
+            min-height: 52px;
+            border: 1px solid #ffffff12;
+            border-radius: 13px;
+            color: #e9edf5;
+            background: var(--glass);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: .15s;
+            box-shadow: inset 0 1px #ffffff10;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            border-color: #e7bd6780;
+            background: #ffffff18;
+        }
+
+        button:active {
+            transform: scale(.96);
+        }
+
+        .gold {
+            color: #17130a;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold2), var(--gold));
+        }
+
+        .function {
+            color: var(--gold2);
+            background: rgba(231, 189, 103, .12);
+        }
+
+        .operator {
+            color: var(--gold2);
+            font-size: 1.3rem;
+        }
+
+        .wide {
+            grid-column: span 2;
+        }
+
+        .mode {
+            font-size: .78rem;
+            color: #aeb6c9;
+            margin: 11px 0 0;
+            text-align: center;
+        }
+
+        .membership-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            display: none;
+            place-items: center;
+            padding: 22px;
+            background: rgba(2, 5, 11, .88);
+            backdrop-filter: blur(8px);
+        }
+
+        .membership-modal.open {
+            display: grid;
+        }
+
+        .membership-card {
+            width: min(460px, 100%);
+            padding: 36px;
+            border: 1px solid #343b48;
+            border-top: 3px solid #8b6b2d;
+            border-radius: 16px;
+            text-align: center;
+            background: linear-gradient(160deg, #15171c, #07080b 68%);
+            box-shadow: 0 30px 90px #000e, inset 0 1px #252932;
+        }
+
+        .membership-card .crown {
+            width: 52px;
+            height: 52px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 18px;
+            border: 1px solid #765b27;
+            border-radius: 50%;
+            color: #bd9140;
+            background: #1b1812;
+            font-size: 1.55rem;
+            box-shadow: 0 0 24px #6d501d30;
+        }
+
+        .membership-card h2 {
+            margin: 10px 0 8px;
+            color: #d0a653;
+            font-size: 1.65rem;
+            letter-spacing: .02em;
+        }
+
+        .membership-card p {
+            max-width: 310px;
+            margin: 0 auto 26px;
+            color: #858b96;
+            font-size: .9rem;
+            line-height: 1.5;
+        }
+
+        .plans {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .plan {
+            min-height: 66px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+            border: 1px solid #2b3039;
+            border-radius: 10px;
+            color: #babfc8;
+            text-align: left;
+            background: #101216;
+            box-shadow: inset 0 1px #20242b;
+            transition: .2s;
+        }
+
+        .plan:hover,
+        .plan.selected {
+            border-color: #80632b;
+            background: #292116;
+            box-shadow: 0 8px 20px #0008;
+        }
+
+        .plan strong {
+            color: #c99b43;
+            font-size: 1.12rem;
+            letter-spacing: .02em;
+        }
+
+        .plan-copy {
+            display: grid;
+            gap: 4px;
+        }
+
+        .plan small {
+            color: #858b96;
+            font-size: .78rem;
+            font-weight: 600;
+            line-height: 1.2;
+            letter-spacing: .01em;
+        }
+
+        .plan.selected strong,
+        .plan.selected small {
+            color: #d8b15c;
+        }
+
+        .membership-card button {
+            width: 100%;
+            color: #d8b15c;
+            font-weight: 700;
+            background: #292116;
+            border-color: #80632b;
+        }
+
+        .membership-card .plan {
+            width: 100%;
+        }
+
+        .membership-card .primary-action {
+            min-height: 50px;
+            margin-top: 2px;
+            border: 0;
+            border-radius: 9px;
+            font-size: .92rem;
+            letter-spacing: .02em;
+        }
+
+        .membership-card .primary-action:disabled {
+            color: #5f6570;
+            background: #15171b;
+            border-color: #292e37;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .membership-card .close-modal {
+            min-height: auto;
+            margin-top: 16px;
+            border: 0;
+            background: transparent;
+            color: #747b86;
+            font-size: .85rem;
+            box-shadow: none;
+        }
+
+        @media(max-width:380px) {
+            .calculator {
+                padding: 15px
+            }
+
+            .keys {
+                gap: 6px
+            }
+
+            button {
+                min-height: 47px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="calculator">
+        <div class="brand"><strong> JARVIS CALC</strong><span>VIP EDITION</span></div>
+        <section class="screen">
+            <div id="history"></div>
+            <div id="display">0</div>
+        </section>
+        <p class="attempts" id="attemptStatus">Intentos: 0 de 3</p>
+        <div class="history-toolbar">
+            <button class="history-clear" data-action="clear-history" title="Borrar historial">Borrar historial</button>
+        </div>
+        <ol class="operation-log" id="operationLog" aria-label="Historial de operaciones"></ol>
+        <div class="keys">
+            <button class="function" data-action="clear">AC</button><button class="function"
+                data-action="delete">⌫</button>
+            <button class="function" data-value="(">(</button><button class="function" data-value=")">)</button><button
+                class="operator" data-value="÷">÷</button>
+            <button class="function" data-value="sin(">sin</button><button class="function"
+                data-value="cos(">cos</button><button class="function" data-value="tan(">tan</button><button
+                class="function" data-value="√(">√</button><button class="operator" data-value="×">×</button>
+            <button class="function" data-value="log(">log</button><button class="function"
+                data-value="ln(">ln</button><button class="function" data-value="π">π</button><button class="function"
+                data-value="^">xʸ</button><button class="operator" data-value="−">−</button>
+            <button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button
+                class="function" data-value="%">%</button><button class="operator" data-value="+">+</button>
+            <button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button
+                class="function" data-value="!">!</button><button class="gold" data-action="equals">=</button>
+            <button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button
+                class="function" data-value="e">e</button><button class="gold" data-value=".">.</button>
+            <button class="wide" data-value="0">0</button><button data-action="sign">±</button><button
+                data-action="backspace">⌫</button>
+        </div>
+    </main>
+    <div class="membership-modal" id="membershipModal" role="dialog" aria-modal="true"
+        aria-labelledby="membershipTitle">
+        <div class="membership-card">
+            <div class="crown">✦</div>
+            <h2 id="membershipTitle">Elige tu membresía VIP</h2>
+            <p id="membershipDescription">Selecciona el plan que mejor se adapte a ti.</p>
+            <div class="plans">
+                <button class="plan" data-plan="Semanal"><span class="plan-copy"><span>Semanal</span><small>Flexibilidad
+                            total</small></span><strong>$2.99</strong></button>
+                <button class="plan" data-plan="Mensual"><span class="plan-copy"><span>Mensual</span><small>La opción
+                            más popular</small></span><strong>$7.99</strong></button>
+                <button class="plan" data-plan="Anual"><span class="plan-copy"><span>Anual</span><small>Mejor valor
+                            VIP</small></span><strong>$59.99</strong></button>
+            </div>
+            <button class="primary-action" id="changeMembership" disabled>Cambiar membresía</button>
+            <button class="close-modal" id="closeMembership">Ahora no</button>
+        </div>
+    </div>
+    <script>
+        const display = document.querySelector('#display'), history = document.querySelector('#history');
+        const attemptStatus = document.querySelector('#attemptStatus'), operationLog = document.querySelector('#operationLog');
+        const changeMembership = document.querySelector('#changeMembership');
+        let expr = '', selectedPlan = '', attempts = Number(localStorage.getItem('jarvisAttempts') || 0), vipUnlocked = localStorage.getItem('jarvisVip') === 'true';
+        const membershipModal = document.querySelector('#membershipModal');
+        const render = () => display.textContent = expr || '0';
+        function updateAttemptStatus() { attemptStatus.textContent = vipUnlocked ? 'Acceso VIP activo' : `Intentos: ${Math.min(attempts, 3)} de 3`; }
+        function pulseAccess(state) {
+            const screen = document.querySelector('.screen');
+            screen.classList.remove('unlocking', 'locking');
+            void screen.offsetWidth;
+            screen.classList.add(state);
+        }
+        function recordOperation(operation, result) {
+            const items = JSON.parse(localStorage.getItem('jarvisHistory') || '[]');
+            items.unshift(`${operation} = ${result}`);
+            localStorage.setItem('jarvisHistory', JSON.stringify(items.slice(0, 5)));
+            renderOperationLog();
+        }
+        function renderOperationLog() {
+            const items = JSON.parse(localStorage.getItem('jarvisHistory') || '[]');
+            operationLog.innerHTML = items.map(item => `<li>${item}</li>`).join('');
+            operationLog.classList.toggle('has-items', items.length > 0);
+        }
+        function unlockVip() {
+            vipUnlocked = true;
+            localStorage.setItem('jarvisVip', 'true');
+            membershipModal.classList.remove('open');
+            document.querySelector('.brand span').textContent = 'VIP DESBLOQUEADA';
+            history.textContent = 'Acceso VIP desbloqueado';
+            updateAttemptStatus();
+            pulseAccess('unlocking');
+        }
+        function lockVip() {
+            vipUnlocked = false;
+            localStorage.setItem('jarvisVip', 'false');
+            membershipModal.classList.add('open');
+            document.querySelector('.brand span').textContent = 'VIP EDITION';
+            document.querySelector('#membershipTitle').textContent = 'Elige tu membresía VIP';
+            document.querySelector('#membershipDescription').textContent = 'Selecciona el plan que mejor se adapte a ti.';
+            selectedPlan = '';
+            changeMembership.disabled = true;
+            changeMembership.textContent = 'Cambiar membresía';
+            document.querySelectorAll('.plan').forEach(plan => plan.classList.remove('selected'));
+            history.textContent = 'Acceso VIP bloqueado';
+            updateAttemptStatus();
+            pulseAccess('locking');
+        }
+        function checkVipCode() {
+            const code = expr.replaceAll(' ', '').replaceAll('−', '-');
+            if (code === '0+0') unlockVip();
+            if (code === '0-0') lockVip();
+        }
+        function factorial(n) { if (n < 0 || n > 170 || n % 1) return NaN; let r = 1; for (let i = 2; i <= n; i++)r *= i; return r }
+        function calculate() {
+            let s = expr.replaceAll('×', '*').replaceAll('÷', '/').replaceAll('−', '-').replaceAll('π', 'Math.PI').replaceAll('e', 'Math.E').replaceAll('^', '**').replaceAll('%', '/100');
+            s = s.replace(/√\(/g, 'Math.sqrt(').replace(/sin\(/g, 'Math.sin(').replace(/cos\(/g, 'Math.cos(').replace(/tan\(/g, 'Math.tan(').replace(/log\(/g, 'Math.log10(').replace(/ln\(/g, 'Math.log(').replace(/(\d+(?:\.\d+)?)!/g, 'factorial($1)');
+            if (!/^[0-9+\-*/().,\sMath_PIlogsincoqtanrf!]+$/.test(s)) throw Error(); return Function('factorial', 'return ' + s)(factorial);
+        }
+        document.querySelectorAll('button').forEach(b => b.onclick = () => {
+            let v = b.dataset.value, a = b.dataset.action;
+            if (a === 'clear') { expr = ''; history.textContent = '' } else if (a === 'delete' || a === 'backspace') expr = expr.slice(0, -1);
+            else if (a === 'clear-history') { localStorage.removeItem('jarvisHistory'); history.textContent = ''; renderOperationLog(); return }
+            else if (a === 'sign') expr = expr ? `−(${expr})` : ''; else if (a === 'equals') { try { const operation = expr; let r = calculate(); attempts++; localStorage.setItem('jarvisAttempts', attempts); history.textContent = operation + ' ='; expr = String(Number.isInteger(r) ? r : Number(r.toFixed(10))); render(); recordOperation(operation, expr); updateAttemptStatus(); if (attempts >= 3 && !vipUnlocked) membershipModal.classList.add('open'); return } catch { display.textContent = 'Error'; expr = ''; return } }
+            else if (b.dataset.plan) {
+                selectedPlan = b.dataset.plan;
+                document.querySelectorAll('.plan').forEach(plan => plan.classList.toggle('selected', plan === b));
+                changeMembership.disabled = false;
+                changeMembership.textContent = `Confirmar plan ${selectedPlan}`;
+                return;
+            }
+            else expr += v; render(); checkVipCode();
+        });
+        document.querySelector('#closeMembership').onclick = () => membershipModal.classList.remove('open');
+        changeMembership.onclick = () => {
+            if (!selectedPlan) return;
+            localStorage.setItem('jarvisPlan', selectedPlan);
+            history.textContent = `Membresía ${selectedPlan} seleccionada`;
+            document.querySelector('.brand span').textContent = `${selectedPlan.toUpperCase()} VIP`;
+            membershipModal.classList.remove('open');
+        };
+        document.onkeydown = e => { if (/[0-9.+\-*/()%]/.test(e.key)) { expr += e.key.replace('*', '×').replace('/', '÷'); render(); checkVipCode() } if (e.key === 'Enter') document.querySelector('[data-action="equals"]').click(); if (e.key === 'Backspace') { expr = expr.slice(0, -1); render() } };
+        if (vipUnlocked) document.querySelector('.brand span').textContent = 'VIP DESBLOQUEADA';
+        updateAttemptStatus();
+        renderOperationLog();
+    </script>
+</body>
+
+</html>
